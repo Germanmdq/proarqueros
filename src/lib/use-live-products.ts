@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useEffect, useState } from "react";
 import { products as fallbackProducts, type Product } from "@/lib/catalog";
 import { supabase } from "@/lib/supabase";
@@ -12,6 +12,9 @@ const allowedSizes = (category: string, audience: string) => category === "Guant
   : category === "Indumentaria"
     ? (audience === "Junior" ? ["8", "10", "12", "14", "16"] : ["XS", "S", "M", "L", "XL"])
     : null;
+const baseColumns = "id,name,description,audience,price_cash_ars,price_3_installments_ars,price_6_installments_ars,image_url,image_url_2,brands(name),categories(name),product_variants(id,size,color,stock)";
+const outletColumns = `${baseColumns},is_outlet,compare_at_price_ars`;
+
 const sortVariantsByGuide = (variants: DbRow[], guide: string[] | null) => [...variants].sort((a, b) => {
   if (guide) return guide.indexOf(a.size) - guide.indexOf(b.size);
   return String(a.size ?? "").localeCompare(String(b.size ?? ""), "es", { numeric: true });
@@ -22,7 +25,9 @@ export function useLiveProducts() {
   useEffect(() => {
     if (!supabase) return;
     let active = true;
-    supabase.from("products").select("id,name,description,audience,price_cash_ars,price_3_installments_ars,price_6_installments_ars,image_url,image_url_2,brands(name),categories(name),product_variants(id,size,color,stock)").eq("active", true).order("name").then(({ data, error }) => {
+    const client = supabase;
+    const fetchProducts = (columns: string) => client.from("products").select(columns).eq("active", true).order("name");
+    fetchProducts(outletColumns).then((result) => result.error ? fetchProducts(baseColumns) : result).then(({ data, error }) => {
       if (!active || error || !data?.length) return;
       const mapped = (data as DbRow[]).map((row, index): Product => {
         const brand = Array.isArray(row.brands) ? row.brands[0]?.name : row.brands?.name;
@@ -34,7 +39,7 @@ export function useLiveProducts() {
         const localImage = fallbackImages.get(`${normalizeKey(resolvedBrand)}|${normalizeKey(row.name)}`) ?? null;
         const mainImage = row.image_url || localImage;
         const images = [mainImage, row.image_url_2].filter(Boolean).map((src, imageIndex) => ({ id: `${row.id}-foto-${imageIndex + 1}`, src, alt: `${resolvedBrand} ${row.name} · foto ${imageIndex + 1}` }));
-        return { id: row.id, sourceRow: index + 1, name: row.name, brand: resolvedBrand, section: category || "Catálogo", category: category || "Accesorios", audience, price: row.price_cash_ars || 0, price3Installments: row.price_3_installments_ars, price6Installments: row.price_6_installments_ars, description: row.description || "Consultá disponibilidad.", image: mainImage, images, isReferenceImage: false, stock: variants.reduce((sum: number, v: any) => sum + (v.sourceStock || 0), 0), color: null, variantLabel: variants.some((v: any) => v.size !== "Único") ? "Talle" : "Cantidad", variantNote: "Elegí la variante disponible.", variants: variants.length ? variants : [{ id: `${row.id}-unico`, label: "Único", size: "Único", sourceStock: 0 }] };
+        return { id: row.id, sourceRow: index + 1, name: row.name, brand: resolvedBrand, section: category || "Catálogo", category: category || "Accesorios", audience, price: row.price_cash_ars || 0, price3Installments: row.price_3_installments_ars, price6Installments: row.price_6_installments_ars, description: row.description || "Consultá disponibilidad.", image: mainImage, images, isReferenceImage: false, stock: variants.reduce((sum: number, v: any) => sum + (v.sourceStock || 0), 0), color: null, variantLabel: variants.some((v: any) => v.size !== "Único") ? "Talle" : "Cantidad", variantNote: "Elegí la variante disponible.", variants: variants.length ? variants : [{ id: `${row.id}-unico`, label: "Único", size: "Único", sourceStock: 0 }], isOutlet: row.is_outlet === true, compareAtPrice: typeof row.compare_at_price_ars === "number" ? row.compare_at_price_ars : null };
       });
       setLiveProducts(mapped);
     });

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 import { formatPrice, formatProductPrice, variantPrice, variantStock, type Product, type ProductVariant } from "@/lib/catalog";
 import "./lucian-product-buy-card.css";
+import "./outlet.css";
 
 type Props = { product: Product; remainingStock: number; onAdd: (product: Product, variant: ProductVariant) => void; initialColor?: string; initiallyExpanded?: boolean; onCloseExpanded?: () => void };
 
@@ -24,11 +25,16 @@ export function LucianProductBuyCard(props: Props) {
         const image = product.variants.find((variant) => variant.color === color)?.image ?? product.image;
         return <button type="button" key={color} aria-label={`Ver color ${color} de ${product.name}`} aria-pressed={(previewImage ?? product.image) === image} onClick={() => setPreviewImage(image ?? null)}>{color}</button>;
       })}</div> : null}
-      <div className="u221-if"><p className="u221-brand">{product.brand} · {product.audience}</p><h3>{product.name}</h3>{product.price3Installments ? <p className="u221-list">Precio de lista en 3 cuotas <span>{formatPrice(product.price3Installments)}</span></p> : null}<div className="u221-pr"><b>{formatProductPrice(product.price)}</b><span>{product.price > 0 ? "contado / transferencia" : ""}</span></div><small>{remainingStock > 0 ? `${remainingStock} unidades disponibles` : "Sin unidades disponibles"}</small></div>
+      <div className="u221-if">{product.isOutlet ? <span className="u221-outlet-tag">OUTLET</span> : null}<p className="u221-brand">{product.brand} · {product.audience}</p><h3>{product.name}</h3>{product.price3Installments ? <p className="u221-list">Precio de lista en 3 cuotas <span>{formatPrice(product.price3Installments)}</span></p> : null}<div className="u221-pr"><b>{formatProductPrice(product.price)}</b><ComparePrice product={product} price={product.price} /><span>{product.price > 0 ? "contado / transferencia" : ""}</span></div><small>{remainingStock > 0 ? `${remainingStock} unidades disponibles` : "Sin unidades disponibles"}</small></div>
       <button type="button" className="u221-mb" onClick={() => setExpanded(true)}>Ver producto y variantes</button>
     </article>
     {expanded ? <ProductDialog {...props} initialColor={product.variants.find((variant) => variant.image === previewImage)?.color ?? undefined} onClose={() => { setExpanded(false); props.onCloseExpanded?.(); }} /> : null}
   </>;
+}
+
+function ComparePrice({ product, price }: { product: Product; price: number }) {
+  if (!product.compareAtPrice || price <= 0 || product.compareAtPrice <= price) return null;
+  return <s className="u221-compare" aria-label={`Precio anterior ${formatPrice(product.compareAtPrice)}`}>{formatPrice(product.compareAtPrice)}</s>;
 }
 
 function ProductDialog(props: Props & { onClose: () => void }) {
@@ -165,10 +171,11 @@ function ProductDetails({ product, remainingStock, onAdd, titleId, initialColor 
         </div>
         {product.images?.length ? <div className="u221-gallery" aria-label={`Fotos de ${product.name}`}>{product.images.map((image, index) => <button key={image.id} type="button" aria-label={`Ver foto ${index + 1} de ${product.name}`} aria-pressed={activeImage === image.src} onClick={() => setActiveImage(image.src)}><Image src={image.src} alt={image.alt} width={72} height={72} unoptimized /></button>)}</div> : null}
         <div className="u221-if">
+          {product.isOutlet ? <span className="u221-outlet-tag">OUTLET</span> : null}
           <p className="u221-brand">{product.brand} · {product.category} · {product.audience}</p>
           <h3 id={titleId}>{product.name}</h3>
           {product.price3Installments ? <p className="u221-list">Precio de lista en 3 cuotas <span>{formatPrice(product.price3Installments)}</span></p> : null}
-          <div className="u221-pr"><b>{formatProductPrice(price)}</b><span>{price > 0 ? "contado / transferencia" : ""}</span></div>
+          <div className="u221-pr"><b>{formatProductPrice(price)}</b><ComparePrice product={product} price={price} /><span>{price > 0 ? "contado / transferencia" : ""}</span></div>
           <small>{remainingStock > 0 ? `${remainingStock} unidades disponibles` : "Sin unidades disponibles"}</small>
         </div>
         {product.colors?.length ? <div className="u221-color-picker"><h4>Color: {color}</h4><ColorChoices product={product} color={color} onSelect={selectColor} /></div> : null}

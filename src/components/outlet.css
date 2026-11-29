@@ -1,0 +1,27 @@
+.u221-outlet-tag {
+  display: inline-flex;
+  align-self: flex-start;
+  width: fit-content;
+  margin-bottom: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #d62828;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+}
+
+.u221-pr .u221-compare {
+  color: #8a8a8a;
+  font-size: 0.85em;
+  font-weight: 600;
+  text-decoration: line-through;
+  text-decoration-color: #d62828;
+  white-space: nowrap;
+}
+
+.u221-pr {
+  flex-wrap: wrap;
+}

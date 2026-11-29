@@ -27,6 +27,8 @@ export type Product = {
   variantLabel: string;
   variantNote: string;
   variants: ProductVariant[];
+  isOutlet?: boolean;
+  compareAtPrice?: number | null;
 };
 
 export type CartItem = {
@@ -48,14 +50,18 @@ export const products: Product[] = catalog.map((product) => {
 export const categories = ["Todo", "Guantes", "Pelotas", "Indumentaria", "Accesorios", "Calzado"];
 export const categoryAnchor = (category: string) => `categoria-${category.toLowerCase()}`;
 export type StoreCategory = { name: string; description: string; matches: (product: Product) => boolean };
-export const storeCategories: StoreCategory[] = [
+const isOutletProduct = (p: Product) => p.isOutlet === true || /outlet|oferta|liquidaci/i.test(`${p.section} ${p.name}`);
+const baseStoreCategories: StoreCategory[] = [
   { name: "Guantes adultos", description: "Talles 8 al 11 · por marca", matches: (p) => p.category === "Guantes" && p.audience === "Adulto" },
   { name: "Guantes niños", description: "Talles 4 al 7 · por marca", matches: (p) => p.category === "Guantes" && p.audience === "Junior" },
   { name: "Indumentaria adultos", description: "Talles S a XL", matches: (p) => p.category === "Indumentaria" && p.audience === "Adulto" },
   { name: "Indumentaria niños", description: "Talles 8 a 16", matches: (p) => p.category === "Indumentaria" && p.audience === "Junior" },
   { name: "Accesorios", description: "Protección y entrenamiento", matches: (p) => p.category === "Accesorios" },
   { name: "Pelotas y bolsas", description: "Para cancha y traslados", matches: (p) => p.category === "Pelotas" || /bolso|bolsa/i.test(p.name) },
-  { name: "Outlet", description: "Oportunidades disponibles", matches: (p) => /outlet|oferta|liquidaci/i.test(`${p.section} ${p.name}`) },
+];
+export const storeCategories: StoreCategory[] = [
+  ...baseStoreCategories.map((category) => ({ ...category, matches: (p: Product) => !isOutletProduct(p) && category.matches(p) })),
+  { name: "Outlet", description: "Oportunidades disponibles", matches: isOutletProduct },
 ];
 export const storeCategoryAnchor = (category: string) => `categoria-${category.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 export const productColors = (product: Product) => product.colors?.length ? product.colors : [product.color ?? "A confirmar"];
