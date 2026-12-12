@@ -95,7 +95,8 @@ export default function AdminPage() {
   async function createProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const name = String(form.get("name") ?? "").trim();
     const brandId = String(form.get("brand_id") ?? "");
     const categoryId = String(form.get("category_id") ?? "");
@@ -113,7 +114,8 @@ export default function AdminPage() {
     if (photo2 instanceof File && photo2.size > 0) await upload(inserted.data.id, photo2, "image2");
     setUploading(false);
     setMessage(photo instanceof File && photo.size > 0 ? "Producto y foto cargados correctamente." : "Producto creado. Podés agregarle una foto cuando quieras.");
-    event.currentTarget.reset();
+    formElement.reset();
+    setCreateCategory("");
     load();
   }
 
@@ -123,7 +125,8 @@ export default function AdminPage() {
     const form = new FormData(event.currentTarget);
     const result = await supabase.from("products").update({ name: String(form.get("name") ?? "").trim(), brand_id: String(form.get("brand_id")) || null, category_id: String(form.get("category_id")) || null, audience: String(form.get("audience")), description: String(form.get("description") ?? "").trim() || null, price_cash_ars: Number(form.get("price")) || null, price_3_installments_ars: Number(form.get("price3")) || null, is_outlet: form.get("is_outlet") === "on", compare_at_price_ars: Number(form.get("compare_price")) || null, active: form.get("active") === "on" }).eq("id", editing.id);
     if (result.error) return setMessage(result.error.message);
-    for (const variant of editing.product_variants.filter((variant) => editingSizes.includes(variant.size))) {
+    for (const variant of editing.product_variants) {
+      if (form.get(`edit_variant_${variant.id}`) === null) continue;
       const stock = Math.max(0, Number(form.get(`edit_variant_${variant.id}`)) || 0);
       const stockResult = await supabase.from("product_variants").update({ stock }).eq("id", variant.id);
       if (stockResult.error) return setMessage(`No se pudo guardar el stock de ${variant.size}: ${stockResult.error.message}`);

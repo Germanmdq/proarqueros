@@ -40,7 +40,7 @@ function CartPanel({ products, items, onClose, onQuantityChange }: Props) {
       `🧤 *Producto:* ${line.product.brand} ${line.product.name}`,
       `👤 *Categoría:* ${line.product.audience}`,
       `📏 *${line.product.variantLabel}:* ${line.variant.label}`,
-      `🎨 *Color:* ${line.variant.color ?? line.product.color ?? "A confirmar"}`,
+      `🎨 *Color:* ${line.variant.color || line.product.color || "A confirmar"}`,
       `📦 *Cantidad:* ${line.quantity}`,
       `💵 *Subtotal:* ${formatPrice(variantPrice(line.product, line.variant) * line.quantity)}`,
     ].join("\n")),
@@ -69,7 +69,7 @@ function CartPanel({ products, items, onClose, onQuantityChange }: Props) {
           const allocated = items.filter((item) => item.variantId === line.variantId).reduce((sum, item) => sum + item.quantity, 0);
           return <div className="u240-in" key={line.variantId}>
             {line.product.image ? <Image className="u240-th" src={line.variant.image ?? line.product.image} alt={line.product.isReferenceImage ? "Imagen ilustrativa" : line.product.name} width={54} height={62} unoptimized /> : null}
-            <div className="u240-tx"><b>{line.product.brand} {line.product.name}</b><small>{line.product.audience} · {line.variant.label}</small><small>Color: {line.variant.color ?? line.product.color ?? "a confirmar"}</small>
+            <div className="u240-tx"><b>{line.product.brand} {line.product.name}</b><small>{line.product.audience} · {line.variant.label}</small><small>Color: {line.variant.color || line.product.color || "a confirmar"}</small>
               <div className="u240-qt"><button type="button" aria-label={`Quitar una unidad de ${line.product.name} ${line.variant.label}`} onClick={() => onQuantityChange(line, line.quantity - 1)}>−</button><span>{line.quantity}</span><button type="button" aria-label={`Agregar una unidad de ${line.product.name} ${line.variant.label}`} disabled={allocated >= variantStock(line.product, line.variant)} onClick={() => onQuantityChange(line, line.quantity + 1)}>+</button></div>
               <button className="u240-remove" type="button" onClick={() => onQuantityChange(line, 0)}>Eliminar</button>
             </div><strong>{formatPrice(variantPrice(line.product, line.variant) * line.quantity)}</strong>
